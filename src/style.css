@@ -228,6 +228,14 @@ button:active {
   min-height: 64px;
   padding: 0 22px;
   font-size: 22px;
+  white-space: nowrap;
+}
+
+/* Side by side the labels wrap on a phone ("つづきから（残機 2）" alone is wider than half the screen),
+   so stack them, continuing on top. */
+#result .result-actions {
+  flex-direction: column-reverse;
+  align-items: stretch;
 }
 
 .start-actions button {
