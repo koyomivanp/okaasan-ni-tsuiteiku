@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import "./style.css";
+import { createAmbience } from "./ambience.ts";
 import { shotFor, snapShotBlend, stepShotBlend, titleShot, type Shot } from "./camera.ts";
 import { createEnding } from "./ending.ts";
 import { ASPHALT_LENGTH, createScenery } from "./scenery.ts";
@@ -9,7 +10,7 @@ import { Duck } from "./duck.ts";
 import { makeVehicle } from "./vehicle.ts";
 import { bindInput } from "./input.ts";
 import { stopTracking, track } from "./metrics.ts";
-import { sound, unlockSound } from "./sound.ts";
+import { type MusicId, sound, unlockSound } from "./sound.ts";
 import { stageOf } from "./stages/index.ts";
 import { kingAnxious, kingCaged, kingFight, kingRush, leapAmount, leapTarget } from "./stages/king.ts";
 import { createWorld } from "./stages/world.ts";
@@ -96,6 +97,8 @@ const buttonB = document.querySelector<HTMLButtonElement>("#btn-b")!;
 const game = createGame();
 // Dev only: lets a test script read the run and steer like the probe's autopilot.
 const debugView: { shot: Shot | null } = { shot: null };
+// Stages with their own tune; everywhere else plays the walking march.
+const STAGE_MUSIC: Partial<Record<SegmentId, MusicId>> = { cave: "cave", sea: "sea", king: "boss" };
 if (import.meta.env.DEV) Object.assign(window, { __debug: { game, guideLateral, segmentAt, stageOf, view: debugView, poseAt, kingFight } });
 const cameraBlend = snapShotBlend(game.childS, game.curbUsed, game.lateral);
 const input = bindInput(
@@ -111,6 +114,7 @@ scene.background = new THREE.Color(0x9fd0f2);
 scene.fog = new THREE.Fog(0xc5e4f8, 14, 48);
 
 const camera = new THREE.PerspectiveCamera(42, 9 / 16, 0.1, 200);
+const ambience = createAmbience(camera);
 const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
 stage.appendChild(renderer.domElement);
@@ -918,6 +922,9 @@ function sync(dt: number): void {
     }
   }
   if (game.checkpoint !== heard.checkpoint && game.checkpoint !== "park") track(`reach/${game.checkpoint}`);
+  // Music only while walking: a fall or the ending silences it, and the ending brings its own tune.
+  sound.music(game.phase === "play" ? (STAGE_MUSIC[segmentAt(game.childS).id] ?? "walk") : null);
+  ambience.update(game);
   heard.alive = alive;
   heard.phase = game.phase;
   heard.checkpoint = game.checkpoint;
@@ -1012,7 +1019,7 @@ const share = async (button: HTMLButtonElement) => {
   const url = location.origin + location.pathname;
   const count = game.success ? "" : ` きょうだい ${broodAlive(game)}羽`;
   const text = `帰巣本能｜${game.message}${where}${count}
-#帰巣本能
+#帰巣本能ゲーム
 ${url}`;
   // On a phone this opens the share sheet; where there is none, the text goes on the clipboard to paste.
   if (navigator.share) {
