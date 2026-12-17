@@ -1,3 +1,4 @@
+import { playOtohiroi } from "./otohiroi-sounds.ts";
 let context: AudioContext | null = null;
 
 export function unlockSound(): void {
@@ -326,23 +327,20 @@ let musicId: MusicId | null = null;
 
 export const sound = {
   tap(): void {
-    tone(660, 880, 0, 0.07, "triangle", 0.16);
+    playOtohiroi("tap", {}, context);
   },
   peep(): void {
     tone(1400, 900, 0, 0.12, "triangle", 0.1);
   },
   rumble(): void {
-    tone(120, 60, 0, 0.5, "sawtooth", 0.09);
-    tone(90, 50, 0.08, 0.5, "triangle", 0.12);
+    playOtohiroi("rumble", {}, context);
   },
   fail(): void {
     tone(520, 140, 0, 0.42, "sawtooth", 0.1);
   },
   // One chick into the water; the pitch climbs with each one.
   plop(index: number): void {
-    const up = 1 + index * 0.06;
-    tone(240 * up, 620 * up, 0, 0.09, "sine", 0.2);
-    tone(1500 * up, 2300 * up, 0.04, 0.07, "triangle", 0.05);
+    playOtohiroi("plop", { index }, context);
   },
   note(index: number): void {
     const scale = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66, 1318.51, 1567.98];
@@ -350,22 +348,10 @@ export const sound = {
     tone(freq, freq, 0, 0.32, "sine", 0.07);
   },
   star(index: number): void {
-    const freq = [1046.5, 1318.51, 1567.98][index % 3];
-    tone(freq, freq, 0, 0.5, "triangle", 0.13);
-    tone(freq * 2, freq * 2, 0.03, 0.34, "sine", 0.05);
+    playOtohiroi("star", { index }, context);
   },
   fanfare(): void {
-    [
-      [523.25, 0],
-      [659.25, 0.12],
-      [783.99, 0.24],
-      [1046.5, 0.38],
-      [783.99, 0.56],
-      [1046.5, 0.68],
-    ].forEach(([freq, at]) => {
-      tone(freq, freq, at, at === 0.68 ? 1.1 : 0.2, "triangle", 0.14);
-      tone(freq / 2, freq / 2, at, at === 0.68 ? 1.1 : 0.2, "square", 0.035);
-    });
+    playOtohiroi("fanfare", {}, context);
   },
   home(): void {
     sound.homeStop();
@@ -384,27 +370,7 @@ export const sound = {
   },
   // A car going by: wind swept up and back down, sliding across. near: 0 for the far lane, 1 right beside.
   carPass(near: number, big: boolean, fromPan: number, toPan: number): void {
-    if (!context) return;
-    const t = context.currentTime;
-    const length = big ? 0.9 : 0.6;
-    const out = panner(fromPan, toPan, length)!;
-    const src = noiseSource(context);
-    const band = context.createBiquadFilter();
-    band.type = "bandpass";
-    band.Q.value = 1.2;
-    const top = big ? 900 : 1600;
-    band.frequency.setValueAtTime(top * 0.3, t);
-    band.frequency.exponentialRampToValueAtTime(top, t + length * 0.45);
-    band.frequency.exponentialRampToValueAtTime(top * 0.35, t + length);
-    const gain = context.createGain();
-    gain.gain.setValueAtTime(0.001, t);
-    gain.gain.exponentialRampToValueAtTime((big ? 0.22 : 0.18) * (0.25 + 0.75 * near), t + length * 0.45);
-    gain.gain.exponentialRampToValueAtTime(0.001, t + length);
-    src.connect(band).connect(gain).connect(out);
-    src.start(t, Math.random() * 1.5);
-    src.stop(t + length + 0.02);
-    toneAt(big ? 70 : 110, big ? 50 : 75, t + length * 0.3, length * 0.7, "triangle", 0.12 * near, out);
-    window.setTimeout(() => out.disconnect(), (length + 0.2) * 1000);
+    playOtohiroi("carPass", { near, big, fromPan, toPan }, context);
   },
   // A ghost's moan: two voices a little out of tune, wavering down, echoing.
   ghost(): void {
@@ -449,11 +415,6 @@ export const sound = {
     window.setTimeout(() => out.disconnect(), 200);
   },
   piyo(): void {
-    const chirps = [2120, 2560, 1880, 2410, 2780, 2240, 1980];
-    chirps.forEach((freq, i) => {
-      const at = i * 0.038;
-      tone(freq, freq * 1.32, at, 0.08, "sine", 0.07);
-      tone(freq * 1.12, freq * 0.7, at + 0.04, 0.07, "sine", 0.045);
-    });
+    playOtohiroi("piyo", {}, context);
   },
 };
